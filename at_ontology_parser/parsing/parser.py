@@ -534,9 +534,18 @@ Check, that reference is created by classmethod {reference.__class__.__name__}.c
 
     def finalize_references(self, context: "Context" = None) -> bool:
         context = context or self.root_context
-        for ref in self._requested_references:
-            if not ref.fulfilled:
-                self.assign_reference(ref)
+        while True:
+            requested_references_before = [
+                ref for ref in self._requested_references if not ref.fulfilled
+            ]
+            for ref in requested_references_before:
+                if not ref.fulfilled:
+                    self.assign_reference(ref)
+            self._requested_references = [
+                ref for ref in self._requested_references if not ref.fulfilled
+            ]
+            if len(requested_references_before) == len(self._requested_references):
+                break
         self._requested_references = [ref for ref in self._requested_references if not ref.finalize()]
         errors: List[OntologyException] = []
         for ref in self._requested_references:
